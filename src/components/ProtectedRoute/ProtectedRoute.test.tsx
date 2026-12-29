@@ -21,8 +21,7 @@ describe("ProtectedRoute", () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockPathname.mockReturnValue("/")
-    delete (window as any).location
-    window.location = { ...window.location, search: "" } as any
+    window.history.replaceState(null, "", "/")
   })
 
   it("should render public pages without signing in", async () => {

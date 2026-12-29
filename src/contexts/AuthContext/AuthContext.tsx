@@ -5,6 +5,7 @@ import {
   useContext,
   useState,
   useEffect,
+  useLayoutEffect,
   ReactNode,
 } from "react"
 
@@ -28,16 +29,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
 
+  // Finish the OAuth handoff before monitoring starts in a passive effect.
+  useLayoutEffect(() => {
+    const url = new URL(window.location.href)
+    const token = url.searchParams.get("token")
+
+    if (token === null) return
+
+    url.searchParams.delete("token")
+    window.history.replaceState(window.history.state, "", url.href)
+    if (token) setToken(token)
+  }, [])
+
   useEffect(() => {
-    // Check for token in URL (from OAuth redirect)
-    const params = new URLSearchParams(window.location.search)
-    const token = params.get("token")
-
-    if (token) {
-      setToken(token)
-      window.history.replaceState({}, "", window.location.pathname)
-    }
-
     // Load current user
     getCurrentUser().then((user) => {
       setUser(user)

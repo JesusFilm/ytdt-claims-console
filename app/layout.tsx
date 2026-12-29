@@ -85,8 +85,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body
         className={`${inter.className} antialiased bg-gray-50 text-gray-900`}
       >
-        <DatadogRUM />
         <AuthProvider>
+          <DatadogRUM />
           <ProtectedRoute>
             <div id="root" className="min-h-screen">
               {children}
