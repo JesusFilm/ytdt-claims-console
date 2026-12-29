@@ -6,11 +6,54 @@ import { datadogRum } from "@datadog/browser-rum"
 
 import { env } from "@/env"
 
+import type { RumEvent } from "@datadog/browser-rum"
+
 let isInitialized = false
+
+function withoutSessionQuery(url: string) {
+  const start = url.indexOf("?")
+  if (start === -1) return url
+
+  const params = new URLSearchParams(url.slice(start + 1).split("#", 1)[0])
+  return params.has("token") ? url.slice(0, start) : url
+}
+
+// Buffered browser performance entries can retain the original navigation URL.
+function filterEventUrls(event: RumEvent) {
+  event.view.url = withoutSessionQuery(event.view.url)
+  if (event.view.referrer) {
+    event.view.referrer = withoutSessionQuery(event.view.referrer)
+  }
+  if (event.type === "view") {
+    const lcp = event.view.performance?.lcp
+    if (lcp?.resource_url) {
+      lcp.resource_url = withoutSessionQuery(lcp.resource_url)
+    }
+  }
+  if (event.type === "resource") {
+    event.resource.url = withoutSessionQuery(event.resource.url)
+  }
+  if (event.type === "error" && event.error.resource) {
+    event.error.resource.url = withoutSessionQuery(event.error.resource.url)
+  }
+  if (event.type === "long_task") {
+    for (const script of event.long_task.scripts ?? []) {
+      if (script.source_url) {
+        script.source_url = withoutSessionQuery(script.source_url)
+      }
+      if (script.invoker) script.invoker = withoutSessionQuery(script.invoker)
+    }
+  }
+  return true
+}
 
 export function DatadogRUM() {
   useEffect(() => {
-    if (isInitialized) {
+    // Session replay reads the current address independently of beforeSend.
+    if (
+      isInitialized ||
+      new URLSearchParams(window.location.search).has("token")
+    ) {
       return
     }
 
@@ -34,6 +77,7 @@ export function DatadogRUM() {
       trackResources: true,
       trackLongTasks: true,
       defaultPrivacyLevel: "mask-user-input",
+      beforeSend: filterEventUrls,
     })
 
     datadogRum.startSessionReplayRecording()

@@ -20,8 +20,7 @@ const TestComponent = () => {
 describe("AuthContext", () => {
   beforeEach(async () => {
     vi.clearAllMocks()
-    delete (window as any).location
-    window.location = { ...window.location, search: "" } as any
+    window.history.replaceState(null, "", "/")
     const { getCurrentUser } = await import("@/utils/auth")
     vi.mocked(getCurrentUser).mockResolvedValue(null)
   })
@@ -39,7 +38,7 @@ describe("AuthContext", () => {
 
   it("should set token from URL params", async () => {
     const { setToken, getCurrentUser } = await import("@/utils/auth")
-    window.location.search = "?token=test-token"
+    window.history.replaceState(null, "", "/?token=test-token")
     vi.mocked(getCurrentUser).mockResolvedValue(null)
 
     render(
